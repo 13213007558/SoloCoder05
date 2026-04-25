@@ -1,0 +1,36 @@
+.DS_Store
+.history
+node_modules
+/dist
+.cache
+/build
+/build-prod
+/brain
+/copilot-docs-build
+target
+
+# local env files
+.env.local
+.env.*.local
+
+# Log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+# package-lock.json
+
+# Editor directories and files
+.idea
+.vscode
+.docker
+.npm
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# WebView2
+*.cab
+Microsoft.WebView2.FixedVersionRuntime.*

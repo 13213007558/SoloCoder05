@@ -2,9 +2,12 @@
   <div class="resume-list">
     <div class="list-header">
       <h3 class="section-title">我的简历</h3>
-      <button class="add-btn" @click="createNewResume">
-        <span class="plus-icon">+</span> 新建简历
-      </button>
+      <n-button type="primary" @click="createNewResume">
+        <template #icon>
+          <n-icon><AddOutline /></n-icon>
+        </template>
+        新建简历
+      </n-button>
     </div>
     
     <div v-if="resumes.length === 0" class="empty-state">
@@ -26,19 +29,42 @@
             <span v-if="resume.basicInfo?.jobTitle" class="job-title">{{ resume.basicInfo.jobTitle }}</span>
           </div>
         </div>
-        <button 
-          class="delete-btn" 
-          @click.stop="deleteResumeItem(resume.id)"
-          title="删除简历"
-        >
+        <n-button size="small" type="error" ghost @click.stop="confirmDelete(resume)">
           删除
-        </button>
+        </n-button>
       </div>
     </div>
+
+    <n-modal v-model:show="showDeleteModal" preset="confirm" 
+      :positive-button-props="{ type: 'error' }"
+      positive-text="确认删除"
+      negative-text="取消"
+      @positive-click="handleDelete"
+      @negative-click="showDeleteModal = false"
+    >
+      <template #header>
+        <div>确认删除</div>
+      </template>
+      <template #default>
+        <div style="text-align: center; padding: 20px 0;">
+          <n-icon size="48" color="#e53e3e">
+            <WarningOutline />
+          </n-icon>
+          <p style="margin-top: 16px; font-size: 16px;">
+            确定要删除「{{ resumeToDelete?.name || '此简历' }}」吗？
+          </p>
+          <p style="color: #999; margin-top: 8px;">此操作不可撤销</p>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { NButton, NIcon, NModal, useMessage } from 'naive-ui'
+import { Add as AddOutline, Warning as WarningOutline } from '@vicons/ionicons5'
+
 const props = defineProps({
   resumes: {
     type: Array,
@@ -52,6 +78,10 @@ const props = defineProps({
 
 const emit = defineEmits(['create', 'select', 'delete'])
 
+const message = useMessage()
+const showDeleteModal = ref(false)
+const resumeToDelete = ref(null)
+
 const createNewResume = () => {
   emit('create')
 }
@@ -60,10 +90,18 @@ const selectResume = (id) => {
   emit('select', id)
 }
 
-const deleteResumeItem = (id) => {
-  if (confirm('确定要删除这份简历吗？此操作不可撤销。')) {
-    emit('delete', id)
+const confirmDelete = (resume) => {
+  resumeToDelete.value = resume
+  showDeleteModal.value = true
+}
+
+const handleDelete = () => {
+  if (resumeToDelete.value) {
+    emit('delete', resumeToDelete.value.id)
+    message.success('简历已删除')
   }
+  showDeleteModal.value = false
+  resumeToDelete.value = null
 }
 </script>
 
@@ -90,30 +128,6 @@ const deleteResumeItem = (id) => {
   font-weight: 600;
   color: #333;
   margin: 0;
-}
-
-.add-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
-  background: #4a90d9;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.add-btn:hover {
-  background: #3a7bc8;
-}
-
-.plus-icon {
-  font-size: 18px;
-  font-weight: 600;
 }
 
 .empty-state {
@@ -172,21 +186,5 @@ const deleteResumeItem = (id) => {
 
 .job-title {
   color: #4a90d9;
-}
-
-.delete-btn {
-  padding: 4px 10px;
-  background: transparent;
-  color: #e53e3e;
-  border: 1px solid #e53e3e;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.delete-btn:hover {
-  background: #e53e3e;
-  color: #fff;
 }
 </style>

@@ -2,9 +2,12 @@
   <div class="projects-editor">
     <div class="section-header">
       <h3 class="section-title">项目经历</h3>
-      <button class="add-btn" @click="addProject">
-        <span class="plus-icon">+</span> 添加项目
-      </button>
+      <n-button type="primary" @click="addProject">
+        <template #icon>
+          <n-icon><AddOutline /></n-icon>
+        </template>
+        添加项目
+      </n-button>
     </div>
     
     <div v-if="localProjects.length === 0" class="empty-state">
@@ -19,27 +22,25 @@
       >
         <div class="project-header">
           <div class="project-title">
-            <input 
-              type="text" 
-              v-model="project.name" 
+            <n-input 
+              v-model:value="project.name" 
               placeholder="项目名称"
               class="project-name-input"
-              @input="handleUpdate"
+              @update:value="handleUpdate"
             />
-            <span v-if="project.name" class="project-role">{{ project.role }}</span>
+            <n-tag v-if="project.name" type="info" size="small">{{ project.role || '未填写角色' }}</n-tag>
           </div>
-          <button class="delete-btn" @click="deleteProject(index)">删除</button>
+          <n-button size="small" type="error" ghost @click="deleteProject(index)">删除</n-button>
         </div>
         
         <div class="project-content">
           <div class="form-row">
             <div class="form-item">
               <label>担任角色</label>
-              <input 
-                type="text" 
-                v-model="project.role" 
+              <n-input 
+                v-model:value="project.role" 
                 placeholder="如：前端开发工程师"
-                @input="handleUpdate"
+                @update:value="handleUpdate"
               />
             </div>
           </div>
@@ -47,40 +48,44 @@
           <div class="form-row">
             <div class="form-item">
               <label>开始时间</label>
-              <input 
-                type="month" 
-                v-model="project.startDate"
-                @input="handleUpdate"
+              <n-date-picker
+                v-model:formatted-value="project.startDate"
+                type="month"
+                placeholder="选择开始时间"
+                clearable
+                @update:formatted-value="handleUpdate"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
-              <input 
-                type="month" 
-                v-model="project.endDate"
-                @input="handleUpdate"
+              <n-date-picker
+                v-model:formatted-value="project.endDate"
+                type="month"
+                placeholder="选择结束时间"
+                clearable
+                @update:formatted-value="handleUpdate"
               />
             </div>
           </div>
           
           <div class="form-item">
             <label>使用技术</label>
-            <input 
-              type="text" 
-              v-model="project.technologies" 
+            <n-input 
+              v-model:value="project.technologies" 
               placeholder="如：Vue3, TypeScript, Element Plus"
-              @input="handleUpdate"
+              @update:value="handleUpdate"
             />
           </div>
           
           <div class="form-item">
             <label>项目描述</label>
-            <textarea 
-              v-model="project.description" 
+            <n-input 
+              v-model:value="project.description" 
               placeholder="描述项目的目标、你的职责和成果..."
-              rows="3"
-              @input="handleUpdate"
-            ></textarea>
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 5 }"
+              @update:value="handleUpdate"
+            />
           </div>
         </div>
       </div>
@@ -90,6 +95,8 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { NButton, NIcon, NInput, NTag, NDatePicker } from 'naive-ui'
+import { Add as AddOutline } from '@vicons/ionicons5'
 import { createDefaultProject } from '../utils/resumeData'
 
 const props = defineProps({
@@ -101,10 +108,10 @@ const props = defineProps({
 
 const emit = defineEmits(['update'])
 
-const localProjects = ref([...props.projects])
+const localProjects = ref(props.projects.map(p => ({ ...p })))
 
 watch(() => props.projects, (newVal) => {
-  localProjects.value = [...newVal]
+  localProjects.value = newVal.map(p => ({ ...p }))
 }, { deep: true })
 
 const addProject = () => {
@@ -118,7 +125,7 @@ const deleteProject = (index) => {
 }
 
 const handleUpdate = () => {
-  emit('update', [...localProjects.value])
+  emit('update', localProjects.value.map(p => ({ ...p })))
 }
 </script>
 
@@ -145,30 +152,6 @@ const handleUpdate = () => {
   font-weight: 600;
   color: #333;
   margin: 0;
-}
-
-.add-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
-  background: #4a90d9;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.add-btn:hover {
-  background: #3a7bc8;
-}
-
-.plus-icon {
-  font-size: 18px;
-  font-weight: 600;
 }
 
 .empty-state {
@@ -206,42 +189,7 @@ const handleUpdate = () => {
 }
 
 .project-name-input {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  background: transparent;
-  border: none;
-  padding: 0;
-  outline: none;
   width: 200px;
-}
-
-.project-name-input::placeholder {
-  color: #aaa;
-}
-
-.project-role {
-  font-size: 14px;
-  color: #666;
-  background: #e8f4fd;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.delete-btn {
-  padding: 4px 12px;
-  background: transparent;
-  color: #e53e3e;
-  border: 1px solid #e53e3e;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.delete-btn:hover {
-  background: #e53e3e;
-  color: #fff;
 }
 
 .project-content {
@@ -270,31 +218,5 @@ const handleUpdate = () => {
   font-size: 14px;
   font-weight: 500;
   color: #555;
-}
-
-.form-item input,
-.form-item textarea {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.form-item input:focus,
-.form-item textarea:focus {
-  outline: none;
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
-}
-
-.form-item input::placeholder,
-.form-item textarea::placeholder {
-  color: #aaa;
-}
-
-.form-item textarea {
-  resize: vertical;
-  min-height: 80px;
 }
 </style>

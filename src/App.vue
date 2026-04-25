@@ -1,66 +1,70 @@
 <template>
-  <div class="app-container">
-    <header class="app-header">
-      <div class="header-content">
-        <h1 class="app-title">简历管理器</h1>
-        <div class="header-actions">
-          <span v-if="currentResume.name" class="current-resume-name">
-            正在编辑：{{ currentResume.name }}
-          </span>
-          <input 
-            v-if="selectedResumeId"
-            type="text" 
-            v-model="resumeNameInput" 
-            placeholder="修改简历名称"
-            class="resume-name-input"
-            @blur="updateResumeName"
-            @keyup.enter="updateResumeName"
-          />
-        </div>
+  <n-config-provider :theme-overrides="themeOverrides">
+    <n-message-provider>
+      <div class="app-container">
+        <header class="app-header">
+          <div class="header-content">
+            <h1 class="app-title">简历管理器</h1>
+            <div class="header-actions">
+              <span v-if="currentResume.name" class="current-resume-name">
+                正在编辑：{{ currentResume.name }}
+              </span>
+              <n-input 
+                v-if="selectedResumeId"
+                v-model:value="resumeNameInput" 
+                placeholder="修改简历名称"
+                class="resume-name-input"
+                @blur="updateResumeName"
+                @keyup.enter="updateResumeName"
+              />
+            </div>
+          </div>
+        </header>
+        
+        <main class="main-content">
+          <aside class="left-panel">
+            <ResumeList 
+              :resumes="resumes"
+              :selectedId="selectedResumeId"
+              @create="createResume"
+              @select="selectResume"
+              @delete="deleteResume"
+            />
+            
+            <div v-if="selectedResumeId" class="editors-container">
+              <BasicInfoEditor 
+                :basicInfo="currentResume.basicInfo"
+                @update="updateBasicInfo"
+              />
+              
+              <ProjectEditor 
+                :projects="currentResume.projects"
+                @update="updateProjects"
+              />
+              
+              <EducationEditor 
+                :educations="currentResume.educations"
+                @update="updateEducations"
+              />
+            </div>
+            
+            <div v-else class="no-selection">
+              <p>请选择或创建一份简历开始编辑</p>
+            </div>
+          </aside>
+          
+          <aside class="right-panel">
+            <ResumePreview :resume="currentResume" />
+          </aside>
+        </main>
       </div>
-    </header>
-    
-    <main class="main-content">
-      <aside class="left-panel">
-        <ResumeList 
-          :resumes="resumes"
-          :selectedId="selectedResumeId"
-          @create="createResume"
-          @select="selectResume"
-          @delete="deleteResume"
-        />
-        
-        <div v-if="selectedResumeId" class="editors-container">
-          <BasicInfoEditor 
-            :basicInfo="currentResume.basicInfo"
-            @update="updateBasicInfo"
-          />
-          
-          <ProjectEditor 
-            :projects="currentResume.projects"
-            @update="updateProjects"
-          />
-          
-          <EducationEditor 
-            :educations="currentResume.educations"
-            @update="updateEducations"
-          />
-        </div>
-        
-        <div v-else class="no-selection">
-          <p>请选择或创建一份简历开始编辑</p>
-        </div>
-      </aside>
-      
-      <aside class="right-panel">
-        <ResumePreview :resume="currentResume" />
-      </aside>
-    </main>
-  </div>
+    </n-message-provider>
+  </n-config-provider>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { NConfigProvider, NMessageProvider, NInput } from 'naive-ui'
 import ResumeList from './components/ResumeList.vue'
 import BasicInfoEditor from './components/BasicInfoEditor.vue'
 import ProjectEditor from './components/ProjectEditor.vue'
@@ -68,6 +72,17 @@ import EducationEditor from './components/EducationEditor.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import { storage } from './utils/localStorage'
 import { createDefaultResume } from './utils/resumeData'
+
+const themeOverrides = {
+  common: {
+    primaryColor: '#4a90d9',
+    primaryColorHover: '#3a7bc8',
+    primaryColorPressed: '#2d6ab8',
+  },
+  Button: {
+    textColor: '#ffffff'
+  }
+}
 
 const resumes = ref(storage.getResumes())
 const selectedResumeId = ref(null)
@@ -205,17 +220,7 @@ const updateEducations = (educations) => {
 }
 
 .resume-name-input {
-  padding: 6px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
   width: 200px;
-  transition: border-color 0.2s;
-}
-
-.resume-name-input:focus {
-  outline: none;
-  border-color: #4a90d9;
 }
 
 .main-content {

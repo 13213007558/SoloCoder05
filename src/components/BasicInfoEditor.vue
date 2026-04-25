@@ -5,9 +5,8 @@
     <div class="form-grid">
       <div class="form-item">
         <label>姓名</label>
-        <input 
-          type="text" 
-          v-model="localInfo.name" 
+        <n-input 
+          v-model:value="localInfo.name" 
           placeholder="请输入姓名"
           @input="handleUpdate"
         />
@@ -15,9 +14,8 @@
       
       <div class="form-item">
         <label>职位</label>
-        <input 
-          type="text" 
-          v-model="localInfo.jobTitle" 
+        <n-input 
+          v-model:value="localInfo.jobTitle" 
           placeholder="请输入期望职位"
           @input="handleUpdate"
         />
@@ -25,9 +23,8 @@
       
       <div class="form-item">
         <label>电话</label>
-        <input 
-          type="tel" 
-          v-model="localInfo.phone" 
+        <n-input 
+          v-model:value="localInfo.phone" 
           placeholder="请输入联系电话"
           @input="handleUpdate"
         />
@@ -35,9 +32,8 @@
       
       <div class="form-item">
         <label>邮箱</label>
-        <input 
-          type="email" 
-          v-model="localInfo.email" 
+        <n-input 
+          v-model:value="localInfo.email" 
           placeholder="请输入电子邮箱"
           @input="handleUpdate"
         />
@@ -45,29 +41,34 @@
       
       <div class="form-item">
         <label>所在城市</label>
-        <input 
-          type="text" 
-          v-model="localInfo.city" 
-          placeholder="请输入所在城市"
-          @input="handleUpdate"
+        <n-select
+          v-model:value="localInfo.city"
+          :options="cityList"
+          placeholder="请选择所在城市"
+          filterable
+          clearable
+          @update:value="handleUpdate"
         />
       </div>
     </div>
     
     <div class="form-item full-width">
       <label>个人简介</label>
-      <textarea 
-        v-model="localInfo.summary" 
+      <n-input 
+        v-model:value="localInfo.summary" 
         placeholder="简要介绍自己的专业背景和优势..."
-        rows="4"
+        type="textarea"
+        :autosize="{ minRows: 3, maxRows: 6 }"
         @input="handleUpdate"
-      ></textarea>
+      />
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
+import { NInput, NSelect } from 'naive-ui'
+import { cityList } from '../utils/cityData'
 
 const props = defineProps({
   basicInfo: {
@@ -128,31 +129,5 @@ const handleUpdate = () => {
   font-size: 14px;
   font-weight: 500;
   color: #555;
-}
-
-.form-item input,
-.form-item textarea {
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.form-item input:focus,
-.form-item textarea:focus {
-  outline: none;
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
-}
-
-.form-item input::placeholder,
-.form-item textarea::placeholder {
-  color: #aaa;
-}
-
-.form-item textarea {
-  resize: vertical;
-  min-height: 100px;
 }
 </style>

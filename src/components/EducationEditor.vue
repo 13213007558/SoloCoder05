@@ -2,9 +2,12 @@
   <div class="educations-editor">
     <div class="section-header">
       <h3 class="section-title">教育经历</h3>
-      <button class="add-btn" @click="addEducation">
-        <span class="plus-icon">+</span> 添加教育经历
-      </button>
+      <n-button type="primary" @click="addEducation">
+        <template #icon>
+          <n-icon><AddOutline /></n-icon>
+        </template>
+        添加教育经历
+      </n-button>
     </div>
     
     <div v-if="localEducations.length === 0" class="empty-state">
@@ -19,68 +22,71 @@
       >
         <div class="education-header">
           <div class="education-title">
-            <input 
-              type="text" 
-              v-model="education.school" 
+            <n-input 
+              v-model:value="education.school" 
               placeholder="学校名称"
               class="school-input"
-              @input="handleUpdate"
+              @update:value="handleUpdate"
             />
-            <span v-if="education.degree" class="education-degree">{{ education.degree }}</span>
+            <n-tag v-if="education.degree" type="info" size="small">{{ education.degree }}</n-tag>
           </div>
-          <button class="delete-btn" @click="deleteEducation(index)">删除</button>
+          <n-button size="small" type="error" ghost @click="deleteEducation(index)">删除</n-button>
         </div>
         
         <div class="education-content">
           <div class="form-row">
             <div class="form-item">
               <label>专业</label>
-              <input 
-                type="text" 
-                v-model="education.major" 
+              <n-input 
+                v-model:value="education.major" 
                 placeholder="请输入专业名称"
-                @input="handleUpdate"
+                @update:value="handleUpdate"
               />
             </div>
             <div class="form-item">
               <label>学历</label>
-              <select v-model="education.degree" @change="handleUpdate">
-                <option value="">请选择</option>
-                <option value="大专">大专</option>
-                <option value="本科">本科</option>
-                <option value="硕士">硕士</option>
-                <option value="博士">博士</option>
-              </select>
+              <n-select
+                v-model:value="education.degree"
+                :options="degreeOptions"
+                placeholder="请选择学历"
+                clearable
+                @update:value="handleUpdate"
+              />
             </div>
           </div>
           
           <div class="form-row">
             <div class="form-item">
               <label>开始时间</label>
-              <input 
-                type="month" 
-                v-model="education.startDate"
-                @input="handleUpdate"
+              <n-date-picker
+                v-model:formatted-value="education.startDate"
+                type="month"
+                placeholder="选择开始时间"
+                clearable
+                @update:formatted-value="handleUpdate"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
-              <input 
-                type="month" 
-                v-model="education.endDate"
-                @input="handleUpdate"
+              <n-date-picker
+                v-model:formatted-value="education.endDate"
+                type="month"
+                placeholder="选择结束时间"
+                clearable
+                @update:formatted-value="handleUpdate"
               />
             </div>
           </div>
           
           <div class="form-item">
             <label>在校经历/成绩说明</label>
-            <textarea 
-              v-model="education.description" 
+            <n-input 
+              v-model:value="education.description" 
               placeholder="可以描述在校期间的成绩、荣誉、活动等..."
-              rows="3"
-              @input="handleUpdate"
-            ></textarea>
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 5 }"
+              @update:value="handleUpdate"
+            />
           </div>
         </div>
       </div>
@@ -90,7 +96,16 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { NButton, NIcon, NInput, NTag, NSelect, NDatePicker } from 'naive-ui'
+import { Add as AddOutline } from '@vicons/ionicons5'
 import { createDefaultEducation } from '../utils/resumeData'
+
+const degreeOptions = [
+  { label: '大专', value: '大专' },
+  { label: '本科', value: '本科' },
+  { label: '硕士', value: '硕士' },
+  { label: '博士', value: '博士' }
+]
 
 const props = defineProps({
   educations: {
@@ -101,10 +116,10 @@ const props = defineProps({
 
 const emit = defineEmits(['update'])
 
-const localEducations = ref([...props.educations])
+const localEducations = ref(props.educations.map(e => ({ ...e })))
 
 watch(() => props.educations, (newVal) => {
-  localEducations.value = [...newVal]
+  localEducations.value = newVal.map(e => ({ ...e }))
 }, { deep: true })
 
 const addEducation = () => {
@@ -118,7 +133,7 @@ const deleteEducation = (index) => {
 }
 
 const handleUpdate = () => {
-  emit('update', [...localEducations.value])
+  emit('update', localEducations.value.map(e => ({ ...e })))
 }
 </script>
 
@@ -145,30 +160,6 @@ const handleUpdate = () => {
   font-weight: 600;
   color: #333;
   margin: 0;
-}
-
-.add-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
-  background: #4a90d9;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.add-btn:hover {
-  background: #3a7bc8;
-}
-
-.plus-icon {
-  font-size: 18px;
-  font-weight: 600;
 }
 
 .empty-state {
@@ -206,42 +197,7 @@ const handleUpdate = () => {
 }
 
 .school-input {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  background: transparent;
-  border: none;
-  padding: 0;
-  outline: none;
   width: 200px;
-}
-
-.school-input::placeholder {
-  color: #aaa;
-}
-
-.education-degree {
-  font-size: 14px;
-  color: #666;
-  background: #e8f4fd;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.delete-btn {
-  padding: 4px 12px;
-  background: transparent;
-  color: #e53e3e;
-  border: 1px solid #e53e3e;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.delete-btn:hover {
-  background: #e53e3e;
-  color: #fff;
 }
 
 .education-content {
@@ -270,38 +226,5 @@ const handleUpdate = () => {
   font-size: 14px;
   font-weight: 500;
   color: #555;
-}
-
-.form-item input,
-.form-item select,
-.form-item textarea {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  background: #fff;
-}
-
-.form-item select {
-  cursor: pointer;
-}
-
-.form-item input:focus,
-.form-item select:focus,
-.form-item textarea:focus {
-  outline: none;
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
-}
-
-.form-item input::placeholder,
-.form-item textarea::placeholder {
-  color: #aaa;
-}
-
-.form-item textarea {
-  resize: vertical;
-  min-height: 80px;
 }
 </style>

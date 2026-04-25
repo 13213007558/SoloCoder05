@@ -10,13 +10,13 @@
       </n-button>
     </div>
     
-    <div v-if="educations.length === 0" class="empty-state">
+    <div v-if="localEducations.length === 0" class="empty-state">
       <p>还没有教育经历，点击上方按钮添加</p>
     </div>
     
     <div v-else class="educations-list">
       <div 
-        v-for="education in educations" 
+        v-for="education in localEducations" 
         :key="education.id" 
         class="education-item"
       >
@@ -26,7 +26,6 @@
               v-model:value="education.school" 
               placeholder="学校名称"
               class="school-input"
-              @update:value="handleFieldUpdate"
             />
             <n-tag v-if="education.degree" type="info" size="small">{{ education.degree }}</n-tag>
           </div>
@@ -40,7 +39,6 @@
               <n-input 
                 v-model:value="education.major" 
                 placeholder="请输入专业名称"
-                @update:value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
@@ -50,7 +48,6 @@
                 :options="degreeOptions"
                 placeholder="请选择学历"
                 clearable
-                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -59,21 +56,21 @@
             <div class="form-item">
               <label>开始时间</label>
               <n-date-picker
-                v-model:formatted-value="education.startDate"
+                v-model:value="education.startTimestamp"
                 type="month"
                 placeholder="选择开始时间"
                 clearable
-                @update:formatted-value="handleFieldUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
               <n-date-picker
-                v-model:formatted-value="education.endDate"
+                v-model:value="education.endTimestamp"
                 type="month"
                 placeholder="选择结束时间"
                 clearable
-                @update:formatted-value="handleFieldUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -85,7 +82,6 @@
               placeholder="可以描述在校期间的成绩、荣誉、活动等..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
-              @update:value="handleFieldUpdate"
             />
           </div>
         </div>
@@ -95,8 +91,10 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
 import { NButton, NIcon, NInput, NTag, NSelect, NDatePicker } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
+import { createDefaultEducation } from '../utils/resumeData'
 
 const degreeOptions = [
   { label: '大专', value: '大专' },
@@ -118,16 +116,57 @@ const props = defineProps({
 
 const emit = defineEmits(['add', 'update', 'delete'])
 
-const handleAdd = () => {
-  emit('add')
+const localEducations = ref([])
+
+const syncFromProps = () => {
+  localEducations.value = props.educations.map(e => ({
+    id: e.id,
+    school: e.school || '',
+    major: e.major || '',
+    degree: e.degree || '',
+    startDate: e.startDate || '',
+    endDate: e.endDate || '',
+    startTimestamp: e.startDate ? new Date(e.startDate + '-01').getTime() : null,
+    endTimestamp: e.endDate ? new Date(e.endDate + '-01').getTime() : null,
+    description: e.description || ''
+  }))
 }
 
-const handleFieldUpdate = () => {
-  emit('update', [...props.educations])
+watch(() => props.educations, () => {
+  syncFromProps()
+}, { immediate: true, deep: true })
+
+const formatTimestamp = (ts) => {
+  if (!ts) return ''
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+const handleAdd = () => {
+  const newEducation = createDefaultEducation()
+  localEducations.value.push(newEducation)
+  emit('add', newEducation)
 }
 
 const handleDelete = (educationId) => {
-  emit('delete', educationId)
+  const index = localEducations.value.findIndex(e => e.id === educationId)
+  if (index > -1) {
+    localEducations.value.splice(index, 1)
+    emit('delete', educationId)
+  }
+}
+
+const handleFieldUpdate = () => {
+  const educationsData = localEducations.value.map(e => ({
+    id: e.id,
+    school: e.school,
+    major: e.major,
+    degree: e.degree,
+    startDate: formatTimestamp(e.startTimestamp),
+    endDate: formatTimestamp(e.endTimestamp),
+    description: e.description
+  }))
+  emit('update', educationsData)
 }
 </script>
 

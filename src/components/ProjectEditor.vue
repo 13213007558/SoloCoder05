@@ -10,13 +10,13 @@
       </n-button>
     </div>
     
-    <div v-if="projects.length === 0" class="empty-state">
+    <div v-if="localProjects.length === 0" class="empty-state">
       <p>还没有项目经历，点击上方按钮添加</p>
     </div>
     
     <div v-else class="projects-list">
       <div 
-        v-for="(project, index) in projects" 
+        v-for="project in localProjects" 
         :key="project.id" 
         class="project-item"
       >
@@ -26,7 +26,6 @@
               v-model:value="project.name" 
               placeholder="项目名称"
               class="project-name-input"
-              @update:value="handleFieldUpdate"
             />
             <n-tag v-if="project.name" type="info" size="small">{{ project.role || '未填写角色' }}</n-tag>
           </div>
@@ -40,7 +39,6 @@
               <n-input 
                 v-model:value="project.role" 
                 placeholder="如：前端开发工程师"
-                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -49,21 +47,21 @@
             <div class="form-item">
               <label>开始时间</label>
               <n-date-picker
-                v-model:formatted-value="project.startDate"
+                v-model:value="project.startTimestamp"
                 type="month"
                 placeholder="选择开始时间"
                 clearable
-                @update:formatted-value="handleFieldUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
               <n-date-picker
-                v-model:formatted-value="project.endDate"
+                v-model:value="project.endTimestamp"
                 type="month"
                 placeholder="选择结束时间"
                 clearable
-                @update:formatted-value="handleFieldUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -73,7 +71,6 @@
             <n-input 
               v-model:value="project.technologies" 
               placeholder="如：Vue3, TypeScript, Element Plus"
-              @update:value="handleFieldUpdate"
             />
           </div>
           
@@ -84,7 +81,6 @@
               placeholder="描述项目的目标、你的职责和成果..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
-              @update:value="handleFieldUpdate"
             />
           </div>
         </div>
@@ -94,8 +90,10 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
 import { NButton, NIcon, NInput, NTag, NDatePicker } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
+import { createDefaultProject } from '../utils/resumeData'
 
 const props = defineProps({
   projects: {
@@ -110,16 +108,57 @@ const props = defineProps({
 
 const emit = defineEmits(['add', 'update', 'delete'])
 
-const handleAdd = () => {
-  emit('add')
+const localProjects = ref([])
+
+const syncFromProps = () => {
+  localProjects.value = props.projects.map(p => ({
+    id: p.id,
+    name: p.name || '',
+    role: p.role || '',
+    startDate: p.startDate || '',
+    endDate: p.endDate || '',
+    startTimestamp: p.startDate ? new Date(p.startDate + '-01').getTime() : null,
+    endTimestamp: p.endDate ? new Date(p.endDate + '-01').getTime() : null,
+    technologies: p.technologies || '',
+    description: p.description || ''
+  }))
 }
 
-const handleFieldUpdate = () => {
-  emit('update', [...props.projects])
+watch(() => props.projects, () => {
+  syncFromProps()
+}, { immediate: true, deep: true })
+
+const formatTimestamp = (ts) => {
+  if (!ts) return ''
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+const handleAdd = () => {
+  const newProject = createDefaultProject()
+  localProjects.value.push(newProject)
+  emit('add', newProject)
 }
 
 const handleDelete = (projectId) => {
-  emit('delete', projectId)
+  const index = localProjects.value.findIndex(p => p.id === projectId)
+  if (index > -1) {
+    localProjects.value.splice(index, 1)
+    emit('delete', projectId)
+  }
+}
+
+const handleFieldUpdate = () => {
+  const projectsData = localProjects.value.map(p => ({
+    id: p.id,
+    name: p.name,
+    role: p.role,
+    startDate: formatTimestamp(p.startTimestamp),
+    endDate: formatTimestamp(p.endTimestamp),
+    technologies: p.technologies,
+    description: p.description
+  }))
+  emit('update', projectsData)
 }
 </script>
 

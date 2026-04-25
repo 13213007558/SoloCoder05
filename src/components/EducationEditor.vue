@@ -2,7 +2,7 @@
   <div class="educations-editor">
     <div class="section-header">
       <h3 class="section-title">教育经历</h3>
-      <n-button type="primary" @click="addEducation">
+      <n-button type="primary" @click="handleAdd">
         <template #icon>
           <n-icon><AddOutline /></n-icon>
         </template>
@@ -10,13 +10,13 @@
       </n-button>
     </div>
     
-    <div v-if="localEducations.length === 0" class="empty-state">
+    <div v-if="educations.length === 0" class="empty-state">
       <p>还没有教育经历，点击上方按钮添加</p>
     </div>
     
     <div v-else class="educations-list">
       <div 
-        v-for="(education, index) in localEducations" 
+        v-for="education in educations" 
         :key="education.id" 
         class="education-item"
       >
@@ -26,11 +26,11 @@
               v-model:value="education.school" 
               placeholder="学校名称"
               class="school-input"
-              @update:value="handleUpdate"
+              @update:value="handleFieldUpdate"
             />
             <n-tag v-if="education.degree" type="info" size="small">{{ education.degree }}</n-tag>
           </div>
-          <n-button size="small" type="error" ghost @click="deleteEducation(index)">删除</n-button>
+          <n-button size="small" type="error" ghost @click="handleDelete(education.id)">删除</n-button>
         </div>
         
         <div class="education-content">
@@ -40,7 +40,7 @@
               <n-input 
                 v-model:value="education.major" 
                 placeholder="请输入专业名称"
-                @update:value="handleUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
@@ -50,7 +50,7 @@
                 :options="degreeOptions"
                 placeholder="请选择学历"
                 clearable
-                @update:value="handleUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -63,7 +63,7 @@
                 type="month"
                 placeholder="选择开始时间"
                 clearable
-                @update:formatted-value="handleUpdate"
+                @update:formatted-value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
@@ -73,7 +73,7 @@
                 type="month"
                 placeholder="选择结束时间"
                 clearable
-                @update:formatted-value="handleUpdate"
+                @update:formatted-value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -85,7 +85,7 @@
               placeholder="可以描述在校期间的成绩、荣誉、活动等..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
-              @update:value="handleUpdate"
+              @update:value="handleFieldUpdate"
             />
           </div>
         </div>
@@ -95,10 +95,8 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
 import { NButton, NIcon, NInput, NTag, NSelect, NDatePicker } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
-import { createDefaultEducation } from '../utils/resumeData'
 
 const degreeOptions = [
   { label: '大专', value: '大专' },
@@ -111,29 +109,25 @@ const props = defineProps({
   educations: {
     type: Array,
     default: () => []
+  },
+  resumeId: {
+    type: String,
+    default: null
   }
 })
 
-const emit = defineEmits(['update'])
+const emit = defineEmits(['add', 'update', 'delete'])
 
-const localEducations = ref(props.educations.map(e => ({ ...e })))
-
-watch(() => props.educations, (newVal) => {
-  localEducations.value = newVal.map(e => ({ ...e }))
-}, { deep: true })
-
-const addEducation = () => {
-  localEducations.value.push(createDefaultEducation())
-  handleUpdate()
+const handleAdd = () => {
+  emit('add')
 }
 
-const deleteEducation = (index) => {
-  localEducations.value.splice(index, 1)
-  handleUpdate()
+const handleFieldUpdate = () => {
+  emit('update', [...props.educations])
 }
 
-const handleUpdate = () => {
-  emit('update', localEducations.value.map(e => ({ ...e })))
+const handleDelete = (educationId) => {
+  emit('delete', educationId)
 }
 </script>
 

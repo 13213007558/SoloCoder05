@@ -62,7 +62,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { NButton, NIcon, NModal, useMessage } from 'naive-ui'
+import { NButton, NIcon, NModal } from 'naive-ui'
 import { Add as AddOutline, Warning as WarningOutline } from '@vicons/ionicons5'
 
 const props = defineProps({
@@ -78,7 +78,6 @@ const props = defineProps({
 
 const emit = defineEmits(['create', 'select', 'delete'])
 
-const message = useMessage()
 const showDeleteModal = ref(false)
 const resumeToDelete = ref(null)
 
@@ -98,7 +97,6 @@ const confirmDelete = (resume) => {
 const handleDelete = () => {
   if (resumeToDelete.value) {
     emit('delete', resumeToDelete.value.id)
-    message.success('简历已删除')
   }
   showDeleteModal.value = false
   resumeToDelete.value = null

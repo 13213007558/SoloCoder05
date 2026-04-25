@@ -2,7 +2,7 @@
   <div class="projects-editor">
     <div class="section-header">
       <h3 class="section-title">项目经历</h3>
-      <n-button type="primary" @click="addProject">
+      <n-button type="primary" @click="handleAdd">
         <template #icon>
           <n-icon><AddOutline /></n-icon>
         </template>
@@ -10,13 +10,13 @@
       </n-button>
     </div>
     
-    <div v-if="localProjects.length === 0" class="empty-state">
+    <div v-if="projects.length === 0" class="empty-state">
       <p>还没有项目经历，点击上方按钮添加</p>
     </div>
     
     <div v-else class="projects-list">
       <div 
-        v-for="(project, index) in localProjects" 
+        v-for="(project, index) in projects" 
         :key="project.id" 
         class="project-item"
       >
@@ -26,11 +26,11 @@
               v-model:value="project.name" 
               placeholder="项目名称"
               class="project-name-input"
-              @update:value="handleUpdate"
+              @update:value="handleFieldUpdate"
             />
             <n-tag v-if="project.name" type="info" size="small">{{ project.role || '未填写角色' }}</n-tag>
           </div>
-          <n-button size="small" type="error" ghost @click="deleteProject(index)">删除</n-button>
+          <n-button size="small" type="error" ghost @click="handleDelete(project.id)">删除</n-button>
         </div>
         
         <div class="project-content">
@@ -40,7 +40,7 @@
               <n-input 
                 v-model:value="project.role" 
                 placeholder="如：前端开发工程师"
-                @update:value="handleUpdate"
+                @update:value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -53,7 +53,7 @@
                 type="month"
                 placeholder="选择开始时间"
                 clearable
-                @update:formatted-value="handleUpdate"
+                @update:formatted-value="handleFieldUpdate"
               />
             </div>
             <div class="form-item">
@@ -63,7 +63,7 @@
                 type="month"
                 placeholder="选择结束时间"
                 clearable
-                @update:formatted-value="handleUpdate"
+                @update:formatted-value="handleFieldUpdate"
               />
             </div>
           </div>
@@ -73,7 +73,7 @@
             <n-input 
               v-model:value="project.technologies" 
               placeholder="如：Vue3, TypeScript, Element Plus"
-              @update:value="handleUpdate"
+              @update:value="handleFieldUpdate"
             />
           </div>
           
@@ -84,7 +84,7 @@
               placeholder="描述项目的目标、你的职责和成果..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
-              @update:value="handleUpdate"
+              @update:value="handleFieldUpdate"
             />
           </div>
         </div>
@@ -94,38 +94,32 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
 import { NButton, NIcon, NInput, NTag, NDatePicker } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
-import { createDefaultProject } from '../utils/resumeData'
 
 const props = defineProps({
   projects: {
     type: Array,
     default: () => []
+  },
+  resumeId: {
+    type: String,
+    default: null
   }
 })
 
-const emit = defineEmits(['update'])
+const emit = defineEmits(['add', 'update', 'delete'])
 
-const localProjects = ref(props.projects.map(p => ({ ...p })))
-
-watch(() => props.projects, (newVal) => {
-  localProjects.value = newVal.map(p => ({ ...p }))
-}, { deep: true })
-
-const addProject = () => {
-  localProjects.value.push(createDefaultProject())
-  handleUpdate()
+const handleAdd = () => {
+  emit('add')
 }
 
-const deleteProject = (index) => {
-  localProjects.value.splice(index, 1)
-  handleUpdate()
+const handleFieldUpdate = () => {
+  emit('update', [...props.projects])
 }
 
-const handleUpdate = () => {
-  emit('update', localProjects.value.map(p => ({ ...p })))
+const handleDelete = (projectId) => {
+  emit('delete', projectId)
 }
 </script>
 

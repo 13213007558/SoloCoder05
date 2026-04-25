@@ -11,11 +11,10 @@
               </span>
               <n-input 
                 v-if="selectedResumeId"
-                v-model:value="resumeNameInput" 
-                placeholder="修改简历名称"
+                v-model:value="currentResume.name" 
+                placeholder="简历名称"
                 class="resume-name-input"
-                @blur="updateResumeName"
-                @keyup.enter="updateResumeName"
+                @update:value="handleResumeNameChange"
               />
             </div>
           </div>
@@ -26,30 +25,36 @@
             <ResumeList 
               :resumes="resumes"
               :selectedId="selectedResumeId"
-              @create="createResume"
-              @select="selectResume"
-              @delete="deleteResume"
+              @create="handleCreateResume"
+              @select="handleSelectResume"
+              @delete="handleDeleteResume"
             />
             
             <div v-if="selectedResumeId" class="editors-container">
               <BasicInfoEditor 
                 :basicInfo="currentResume.basicInfo"
-                @update="updateBasicInfo"
+                @update="handleBasicInfoUpdate"
               />
               
               <ProjectEditor 
                 :projects="currentResume.projects"
-                @update="updateProjects"
+                :resumeId="selectedResumeId"
+                @add="handleAddProject"
+                @update="handleProjectUpdate"
+                @delete="handleDeleteProject"
               />
               
               <EducationEditor 
                 :educations="currentResume.educations"
-                @update="updateEducations"
+                :resumeId="selectedResumeId"
+                @add="handleAddEducation"
+                @update="handleEducationUpdate"
+                @delete="handleDeleteEducation"
               />
             </div>
             
             <div v-else class="no-selection">
-              <p>请选择或创建一份简历开始编辑</p>
+              <n-empty description="请选择或创建一份简历开始编辑" />
             </div>
           </aside>
           
@@ -63,15 +68,15 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { NConfigProvider, NMessageProvider, NInput } from 'naive-ui'
+import { ref, computed } from 'vue'
+import { NConfigProvider, NMessageProvider, NInput, NEmpty, useMessage } from 'naive-ui'
 import ResumeList from './components/ResumeList.vue'
 import BasicInfoEditor from './components/BasicInfoEditor.vue'
 import ProjectEditor from './components/ProjectEditor.vue'
 import EducationEditor from './components/EducationEditor.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import { storage } from './utils/localStorage'
-import { createDefaultResume } from './utils/resumeData'
+import { createDefaultResume, createDefaultProject, createDefaultEducation } from './utils/resumeData'
 
 const themeOverrides = {
   common: {
@@ -86,7 +91,6 @@ const themeOverrides = {
 
 const resumes = ref(storage.getResumes())
 const selectedResumeId = ref(null)
-const resumeNameInput = ref('')
 
 const currentResume = computed(() => {
   if (!selectedResumeId.value) {
@@ -96,81 +100,113 @@ const currentResume = computed(() => {
   return resume || createDefaultResume('')
 })
 
-watch(selectedResumeId, (newId) => {
-  if (newId) {
-    const resume = resumes.value.find(r => r.id === newId)
-    resumeNameInput.value = resume?.name || ''
-  } else {
-    resumeNameInput.value = ''
-  }
-})
-
-const saveAllToStorage = () => {
+const saveToStorage = () => {
   storage.saveData({ resumes: resumes.value })
 }
 
-const createResume = () => {
+const handleCreateResume = () => {
   const index = resumes.value.length + 1
   const newResume = createDefaultResume(`简历 ${index}`)
-  const savedResumes = storage.saveResume(newResume)
-  resumes.value = savedResumes
-  
-  const savedResume = savedResumes.find(r => r.name === newResume.name)
-  if (savedResume) {
-    selectedResumeId.value = savedResume.id
-  }
+  newResume.id = Date.now().toString()
+  resumes.value.push(newResume)
+  selectedResumeId.value = newResume.id
+  saveToStorage()
 }
 
-const selectResume = (id) => {
+const handleSelectResume = (id) => {
   selectedResumeId.value = id
 }
 
-const deleteResume = (id) => {
-  const remaining = storage.deleteResume(id)
-  resumes.value = remaining
-  
-  if (selectedResumeId.value === id) {
-    selectedResumeId.value = remaining.length > 0 ? remaining[0].id : null
+const handleDeleteResume = (id) => {
+  const index = resumes.value.findIndex(r => r.id === id)
+  if (index > -1) {
+    resumes.value.splice(index, 1)
+    if (selectedResumeId.value === id) {
+      selectedResumeId.value = resumes.value.length > 0 ? resumes.value[0].id : null
+    }
+    saveToStorage()
   }
 }
 
-const updateResumeName = () => {
+const handleResumeNameChange = (name) => {
   if (!selectedResumeId.value) return
-  
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    resume.name = resumeNameInput.value || '未命名简历'
-    saveAllToStorage()
+    resume.name = name || '未命名简历'
+    saveToStorage()
   }
 }
 
-const updateBasicInfo = (basicInfo) => {
+const handleBasicInfoUpdate = (basicInfo) => {
   if (!selectedResumeId.value) return
-  
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    resume.basicInfo = basicInfo
-    saveAllToStorage()
+    resume.basicInfo = { ...basicInfo }
+    saveToStorage()
   }
 }
 
-const updateProjects = (projects) => {
+const handleAddProject = () => {
   if (!selectedResumeId.value) return
-  
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    resume.projects = projects
-    saveAllToStorage()
+    const newProject = createDefaultProject()
+    newProject.id = Date.now().toString()
+    resume.projects.push(newProject)
+    saveToStorage()
   }
 }
 
-const updateEducations = (educations) => {
+const handleProjectUpdate = (projects) => {
   if (!selectedResumeId.value) return
-  
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    resume.educations = educations
-    saveAllToStorage()
+    resume.projects = [...projects]
+    saveToStorage()
+  }
+}
+
+const handleDeleteProject = (projectId) => {
+  if (!selectedResumeId.value) return
+  const resume = resumes.value.find(r => r.id === selectedResumeId.value)
+  if (resume) {
+    const index = resume.projects.findIndex(p => p.id === projectId)
+    if (index > -1) {
+      resume.projects.splice(index, 1)
+      saveToStorage()
+    }
+  }
+}
+
+const handleAddEducation = () => {
+  if (!selectedResumeId.value) return
+  const resume = resumes.value.find(r => r.id === selectedResumeId.value)
+  if (resume) {
+    const newEducation = createDefaultEducation()
+    newEducation.id = Date.now().toString()
+    resume.educations.push(newEducation)
+    saveToStorage()
+  }
+}
+
+const handleEducationUpdate = (educations) => {
+  if (!selectedResumeId.value) return
+  const resume = resumes.value.find(r => r.id === selectedResumeId.value)
+  if (resume) {
+    resume.educations = [...educations]
+    saveToStorage()
+  }
+}
+
+const handleDeleteEducation = (educationId) => {
+  if (!selectedResumeId.value) return
+  const resume = resumes.value.find(r => r.id === selectedResumeId.value)
+  if (resume) {
+    const index = resume.educations.findIndex(e => e.id === educationId)
+    if (index > -1) {
+      resume.educations.splice(index, 1)
+      saveToStorage()
+    }
   }
 }
 </script>
@@ -178,8 +214,6 @@ const updateEducations = (educations) => {
 <style scoped>
 .app-container {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
   background-color: #f5f7fa;
 }
 
@@ -259,7 +293,6 @@ const updateEducations = (educations) => {
   border-radius: 8px;
   padding: 60px 20px;
   text-align: center;
-  color: #999;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 

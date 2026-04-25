@@ -69,14 +69,14 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { NConfigProvider, NMessageProvider, NInput, NEmpty, useMessage } from 'naive-ui'
+import { NConfigProvider, NMessageProvider, NInput, NEmpty } from 'naive-ui'
 import ResumeList from './components/ResumeList.vue'
 import BasicInfoEditor from './components/BasicInfoEditor.vue'
 import ProjectEditor from './components/ProjectEditor.vue'
 import EducationEditor from './components/EducationEditor.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import { storage } from './utils/localStorage'
-import { createDefaultResume, createDefaultProject, createDefaultEducation } from './utils/resumeData'
+import { createDefaultResume } from './utils/resumeData'
 
 const themeOverrides = {
   common: {
@@ -146,13 +146,11 @@ const handleBasicInfoUpdate = (basicInfo) => {
   }
 }
 
-const handleAddProject = () => {
+const handleAddProject = (project) => {
   if (!selectedResumeId.value) return
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    const newProject = createDefaultProject()
-    newProject.id = Date.now().toString()
-    resume.projects.push(newProject)
+    resume.projects.push(project)
     saveToStorage()
   }
 }
@@ -178,13 +176,11 @@ const handleDeleteProject = (projectId) => {
   }
 }
 
-const handleAddEducation = () => {
+const handleAddEducation = (education) => {
   if (!selectedResumeId.value) return
   const resume = resumes.value.find(r => r.id === selectedResumeId.value)
   if (resume) {
-    const newEducation = createDefaultEducation()
-    newEducation.id = Date.now().toString()
-    resume.educations.push(newEducation)
+    resume.educations.push(education)
     saveToStorage()
   }
 }

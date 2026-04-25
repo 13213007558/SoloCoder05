@@ -26,6 +26,7 @@
               v-model:value="education.school" 
               placeholder="学校名称"
               class="school-input"
+              @change="handleChange"
             />
             <n-tag v-if="education.degree" type="info" size="small">{{ education.degree }}</n-tag>
           </div>
@@ -39,6 +40,7 @@
               <n-input 
                 v-model:value="education.major" 
                 placeholder="请输入专业名称"
+                @change="handleChange"
               />
             </div>
             <div class="form-item">
@@ -48,6 +50,7 @@
                 :options="degreeOptions"
                 placeholder="请选择学历"
                 clearable
+                @update:value="handleChange"
               />
             </div>
           </div>
@@ -55,22 +58,20 @@
           <div class="form-row">
             <div class="form-item">
               <label>开始时间</label>
-              <n-date-picker
-                v-model:value="education.startTimestamp"
-                type="month"
-                placeholder="选择开始时间"
-                clearable
-                @update:value="handleFieldUpdate"
+              <input 
+                type="month" 
+                class="date-input"
+                v-model="education.startDate"
+                @change="handleChange"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
-              <n-date-picker
-                v-model:value="education.endTimestamp"
-                type="month"
-                placeholder="选择结束时间"
-                clearable
-                @update:value="handleFieldUpdate"
+              <input 
+                type="month" 
+                class="date-input"
+                v-model="education.endDate"
+                @change="handleChange"
               />
             </div>
           </div>
@@ -82,6 +83,7 @@
               placeholder="可以描述在校期间的成绩、荣誉、活动等..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
+              @change="handleChange"
             />
           </div>
         </div>
@@ -92,7 +94,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { NButton, NIcon, NInput, NTag, NSelect, NDatePicker } from 'naive-ui'
+import { NButton, NIcon, NInput, NTag, NSelect } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
 import { createDefaultEducation } from '../utils/resumeData'
 
@@ -107,10 +109,6 @@ const props = defineProps({
   educations: {
     type: Array,
     default: () => []
-  },
-  resumeId: {
-    type: String,
-    default: null
   }
 })
 
@@ -118,29 +116,11 @@ const emit = defineEmits(['add', 'update', 'delete'])
 
 const localEducations = ref([])
 
-const syncFromProps = () => {
-  localEducations.value = props.educations.map(e => ({
-    id: e.id,
-    school: e.school || '',
-    major: e.major || '',
-    degree: e.degree || '',
-    startDate: e.startDate || '',
-    endDate: e.endDate || '',
-    startTimestamp: e.startDate ? new Date(e.startDate + '-01').getTime() : null,
-    endTimestamp: e.endDate ? new Date(e.endDate + '-01').getTime() : null,
-    description: e.description || ''
-  }))
-}
-
-watch(() => props.educations, () => {
-  syncFromProps()
+watch(() => props.educations, (newVal) => {
+  if (newVal && newVal.length > 0) {
+    localEducations.value = newVal.map(e => ({ ...e }))
+  }
 }, { immediate: true, deep: true })
-
-const formatTimestamp = (ts) => {
-  if (!ts) return ''
-  const d = new Date(ts)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 const handleAdd = () => {
   const newEducation = createDefaultEducation()
@@ -156,17 +136,8 @@ const handleDelete = (educationId) => {
   }
 }
 
-const handleFieldUpdate = () => {
-  const educationsData = localEducations.value.map(e => ({
-    id: e.id,
-    school: e.school,
-    major: e.major,
-    degree: e.degree,
-    startDate: formatTimestamp(e.startTimestamp),
-    endDate: formatTimestamp(e.endTimestamp),
-    description: e.description
-  }))
-  emit('update', educationsData)
+const handleChange = () => {
+  emit('update', localEducations.value.map(e => ({ ...e })))
 }
 </script>
 
@@ -259,5 +230,20 @@ const handleFieldUpdate = () => {
   font-size: 14px;
   font-weight: 500;
   color: #555;
+}
+
+.date-input {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  height: 34px;
+  background: #fff;
+}
+
+.date-input:focus {
+  outline: none;
+  border-color: #4a90d9;
+  box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
 }
 </style>

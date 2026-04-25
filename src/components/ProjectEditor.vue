@@ -26,6 +26,7 @@
               v-model:value="project.name" 
               placeholder="项目名称"
               class="project-name-input"
+              @change="handleChange"
             />
             <n-tag v-if="project.name" type="info" size="small">{{ project.role || '未填写角色' }}</n-tag>
           </div>
@@ -39,6 +40,7 @@
               <n-input 
                 v-model:value="project.role" 
                 placeholder="如：前端开发工程师"
+                @change="handleChange"
               />
             </div>
           </div>
@@ -46,22 +48,20 @@
           <div class="form-row">
             <div class="form-item">
               <label>开始时间</label>
-              <n-date-picker
-                v-model:value="project.startTimestamp"
-                type="month"
-                placeholder="选择开始时间"
-                clearable
-                @update:value="handleFieldUpdate"
+              <input 
+                type="month" 
+                class="date-input"
+                v-model="project.startDate"
+                @change="handleChange"
               />
             </div>
             <div class="form-item">
               <label>结束时间</label>
-              <n-date-picker
-                v-model:value="project.endTimestamp"
-                type="month"
-                placeholder="选择结束时间"
-                clearable
-                @update:value="handleFieldUpdate"
+              <input 
+                type="month" 
+                class="date-input"
+                v-model="project.endDate"
+                @change="handleChange"
               />
             </div>
           </div>
@@ -71,6 +71,7 @@
             <n-input 
               v-model:value="project.technologies" 
               placeholder="如：Vue3, TypeScript, Element Plus"
+              @change="handleChange"
             />
           </div>
           
@@ -81,6 +82,7 @@
               placeholder="描述项目的目标、你的职责和成果..."
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 5 }"
+              @change="handleChange"
             />
           </div>
         </div>
@@ -91,7 +93,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { NButton, NIcon, NInput, NTag, NDatePicker } from 'naive-ui'
+import { NButton, NIcon, NInput, NTag } from 'naive-ui'
 import { Add as AddOutline } from '@vicons/ionicons5'
 import { createDefaultProject } from '../utils/resumeData'
 
@@ -99,10 +101,6 @@ const props = defineProps({
   projects: {
     type: Array,
     default: () => []
-  },
-  resumeId: {
-    type: String,
-    default: null
   }
 })
 
@@ -110,29 +108,11 @@ const emit = defineEmits(['add', 'update', 'delete'])
 
 const localProjects = ref([])
 
-const syncFromProps = () => {
-  localProjects.value = props.projects.map(p => ({
-    id: p.id,
-    name: p.name || '',
-    role: p.role || '',
-    startDate: p.startDate || '',
-    endDate: p.endDate || '',
-    startTimestamp: p.startDate ? new Date(p.startDate + '-01').getTime() : null,
-    endTimestamp: p.endDate ? new Date(p.endDate + '-01').getTime() : null,
-    technologies: p.technologies || '',
-    description: p.description || ''
-  }))
-}
-
-watch(() => props.projects, () => {
-  syncFromProps()
+watch(() => props.projects, (newVal) => {
+  if (newVal && newVal.length > 0) {
+    localProjects.value = newVal.map(p => ({ ...p }))
+  }
 }, { immediate: true, deep: true })
-
-const formatTimestamp = (ts) => {
-  if (!ts) return ''
-  const d = new Date(ts)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 const handleAdd = () => {
   const newProject = createDefaultProject()
@@ -148,17 +128,8 @@ const handleDelete = (projectId) => {
   }
 }
 
-const handleFieldUpdate = () => {
-  const projectsData = localProjects.value.map(p => ({
-    id: p.id,
-    name: p.name,
-    role: p.role,
-    startDate: formatTimestamp(p.startTimestamp),
-    endDate: formatTimestamp(p.endTimestamp),
-    technologies: p.technologies,
-    description: p.description
-  }))
-  emit('update', projectsData)
+const handleChange = () => {
+  emit('update', localProjects.value.map(p => ({ ...p })))
 }
 </script>
 
@@ -251,5 +222,20 @@ const handleFieldUpdate = () => {
   font-size: 14px;
   font-weight: 500;
   color: #555;
+}
+
+.date-input {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  height: 34px;
+  background: #fff;
+}
+
+.date-input:focus {
+  outline: none;
+  border-color: #4a90d9;
+  box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
 }
 </style>
